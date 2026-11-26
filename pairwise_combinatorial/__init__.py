@@ -1,10 +1,3 @@
-"""
-Pairwise Combinatorial - Combinatorial method for pairwise comparison aggregation.
-
-This library implements the combinatorial method using Prüfer sequence enumeration
-for perfect parallelization, achieving near-linear speedup with multiple workers.
-"""
-
 from .aggregation import (
     simple_arithmetic_mean,
     simple_geometric_mean,
@@ -20,6 +13,7 @@ from .gen import (
     generate_comparison_matrix,
     saaty_generator,
 )
+from .group import group_combinatorial_method
 from .helpers import (
     calculate_consistency_ratio,
     is_connected,
@@ -27,11 +21,13 @@ from .helpers import (
 )
 from .llsm import llsm_incomplete
 
-__version__ = "0.1.0"
+__version__ = "0.1.3"
 
 __all__ = [
     # Main method
     "combinatorial_method",
+    # Group method
+    "group_combinatorial_method",
     # Aggregation functions - Geometric
     "weighted_geometric_mean",
     "simple_geometric_mean",

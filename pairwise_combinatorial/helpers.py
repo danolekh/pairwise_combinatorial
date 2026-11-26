@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def is_connected(A: np.ndarray) -> bool:
     n = A.shape[0]
     visited = set()

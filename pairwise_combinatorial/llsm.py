@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.linalg import lstsq
 
+
 def llsm_incomplete(A: np.ndarray):
     n = A.shape[0]
     eqs = []

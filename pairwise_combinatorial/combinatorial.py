@@ -171,7 +171,7 @@ def build_icpcm_from_edges(
                         weight = A[current, neighbor]
                     else:
                         weight = A[neighbor, current]
-                        weight = 1.0 / weight if weight != 0 else 1.0
+                        weight = 1.0 / weight if not np.isnan(weight) and weight != 0 else 1.0
 
                     visited[neighbor] = current_product * weight
                     queue.append(neighbor)
@@ -271,6 +271,28 @@ def auto_detect_workers(n: int = None) -> int:
     return os.cpu_count() or 4
 
 
+def is_valid_spanning_tree(edges: List[Tuple[int, int]], A: np.ndarray) -> bool:
+    """
+    Check if all edges in the spanning tree are available in the matrix.
+
+    Args:
+        edges: List of tree edges
+        A: Original comparison matrix (may contain NaN for missing values)
+
+    Returns:
+        True if all edges are available (not NaN), False otherwise
+    """
+    for u, v in edges:
+        # Check both directions since we use the upper or lower triangle
+        if u < v:
+            if np.isnan(A[u, v]):
+                return False
+        else:
+            if np.isnan(A[v, u]):
+                return False
+    return True
+
+
 def _process_prufer_range(
     prefixes: List[List[int]], A_data: bytes, n: int, quality_fn_name: str
 ) -> List[Tuple[np.ndarray, float]]:
@@ -297,6 +319,10 @@ def _process_prufer_range(
             # Convert Prüfer sequence to edges
             edges = prufer_to_edges(sequence, n)
 
+            # Skip if tree uses edges that are not available in the matrix
+            if not is_valid_spanning_tree(edges, A):
+                continue
+
             # Build ICPCM
             icpcm = build_icpcm_from_edges(edges, A, n)
 
@@ -319,10 +345,11 @@ def combinatorial_method(
     """
     Combinatorial method using Prüfer sequence enumeration.
 
-    For incomplete matrices, uses LLSM to fill missing values first.
+    Works with both complete and incomplete matrices. For incomplete matrices,
+    only spanning trees that use available comparisons are generated.
 
     Args:
-        A: Pairwise comparison matrix (n × n)
+        A: Pairwise comparison matrix (n × n), may contain NaN for missing values
         n_workers: Number of workers or function returning worker count
         aggregator: Function to aggregate priority vectors
 
@@ -359,5 +386,8 @@ def combinatorial_method(
             for i, future in futures:
                 results = future.result()
                 all_results.extend(results)
+
+    if not all_results:
+        raise ValueError("No valid spanning trees found. Matrix may not be connected or has insufficient comparisons.")
 
     return aggregator(all_results)
